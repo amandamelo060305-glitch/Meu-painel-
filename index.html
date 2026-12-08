@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f3">
+<meta name="theme-color" content="#f3e9da">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Painel">
@@ -21,8 +22,9 @@
    PICTURE: o próprio checklist do dia, com anel de progresso e pontos no topo
    COLOUR and TYPE: fundo off-white bege, rosa clarinho dominante, verde-água e amarelo manteiga de apoio, clean; DM Serif Display + Nunito
    LAYOUT: faixa rosa com nível e pontos, abas, conteúdo em cartões que empilham no celular */
-:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#1b1618);--card:light-dark(#fff,#262022);--ink:light-dark(#4a3a40,#f4ebee);--mut:light-dark(#9a8a90,#b3a3a9);--pk:light-dark(#f6b3c8,#e98fae);--on:#5a2a3e;--pk2:light-dark(#fbe1e9,#4a2a36);--pk3:light-dark(#fdf1f5,#2f2328);--deep:light-dark(#c25c82,#f3a9c2);--line:light-dark(#efe6e0,#3a3033);--mint:light-dark(#bfe9dd,#3f7f70);--mint2:light-dark(#e6f6f1,#22332f);--yel:light-dark(#fbe7a6,#8a7436);--yel2:light-dark(#fdf6dc,#332e1f);--gold:#e8b94a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:light-dark(#f3e9da,#1d1714);--card:light-dark(#fffaf2,#29211d);--ink:light-dark(#4a3a40,#f4ebee);--mut:light-dark(#8f7d76,#b8a8a2);--pk:light-dark(#f3a3bf,#e98fae);--on:#5a2a3e;--pk2:light-dark(#fad3e1,#4a2a36);--pk3:light-dark(#fde9f0,#33242a);--deep:light-dark(#bd5079,#f3a9c2);--line:light-dark(#e6d6c2,#3d322c);--mint:light-dark(#9fdcca,#3f7f70);--mint2:light-dark(#dcf2ea,#1f3530);--yel:light-dark(#f6d77a,#8a7436);--yel2:light-dark(#fbefc6,#352e1c);--gold:#e8b94a}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+html,body{background:#f3e9da}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;margin:0;line-height:1.1;text-wrap:balance}
@@ -32,9 +34,9 @@ button{cursor:pointer}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
 .btn{border:0;border-radius:999px;background:var(--pk);color:var(--on);font-weight:800;padding:10px 18px;min-height:44px}
-.btn.soft{background:var(--pk2);color:var(--deep)}
+.btn.soft{background:var(--yel2);color:var(--ink);border:1.5px solid var(--yel)}
 .btn.ghost{background:none;color:var(--deep);border:1.5px solid var(--line)}
-.inp{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:var(--pk3);padding:9px 12px;font-size:16px}
+.inp{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:9px 12px;font-size:16px}
 .muted{color:var(--mut)}.small{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -42,21 +44,21 @@ button{cursor:pointer}
 <body>
 
 <style>
-.top{background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) 0 12px}
+.top{background:linear-gradient(135deg,var(--pk3) 0%,var(--bg) 45%,var(--mint2) 100%);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) 0 12px}
 .top .row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}
 .top h1{font-size:30px}
 .top .sub{opacity:.9;font-weight:600}
-.lvl{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 14px}
+.lvl{display:flex;gap:14px;align-items:center;background:var(--yel2);border:1px solid var(--line);border-radius:18px;padding:8px 14px}
 .lvl b{color:var(--deep);font-size:24px;font-family:"DM Serif Display",serif;font-weight:400;white-space:nowrap}
 .bar{height:10px;border-radius:9px;background:var(--mint2);overflow:hidden;margin-top:6px;width:120px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--pk));border-radius:9px;transition:width .5s}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chip{background:var(--yel2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.chip{background:var(--mint2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs .wrap{display:flex;gap:4px;padding:6px 8px}
 nav.tabs a{flex:1;min-width:0;text-decoration:none;color:var(--mut);font-weight:800;font-size:10.5px;padding:6px 0;border-radius:14px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;-webkit-tap-highlight-color:transparent}
 nav.tabs svg{width:24px;height:24px}
-nav.tabs a.on{background:var(--pk2);color:var(--deep)}
+nav.tabs a.on{background:var(--pk2);color:var(--deep)}nav.tabs a.on svg{color:var(--deep)}
 </style>
 <header class="top">
   <div class="wrap row">
@@ -91,8 +93,9 @@ body{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-selec
 .sec h3{font-size:24px;display:flex;gap:8px;align-items:center;justify-content:space-between}
 .tag{font-family:Nunito,sans-serif;font-size:12px;font-weight:800;background:var(--pk2);color:var(--deep);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .sec.prio{border:1.5px solid var(--pk)}
+.c-prio,.c-fac{background:var(--pk3);border-color:var(--pk)}.c-hab,.c-con{background:var(--yel2);border-color:var(--yel)}.c-bib,.c-auto{background:var(--mint2);border-color:var(--mint)}.c-auto{--dot:var(--mint)}
 .sec h3::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--dot,var(--pk));flex:none}.sec h3{justify-content:flex-start}.sec h3 .tag{margin-left:auto}
-.c-trei,.c-bib{--dot:var(--mint)}.c-hab,.c-con{--dot:var(--yel)}
+.c-trei,.c-bib{--dot:#5fbfa5}.c-hab,.c-con{--dot:#e9b93a}
 .it{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
 .it:last-of-type{border-bottom:0}
 .ck{flex:none;width:30px;height:30px;border-radius:10px;border:2px solid var(--pk);background:var(--card);display:grid;place-items:center;color:var(--on);font-weight:900;transition:transform .15s}
@@ -111,7 +114,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-selec
 <main class="wrap">
 <section class="view" id="v-hoje">
   <div class="dayhead">
-    <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--pk2)" stroke-width="12"/><circle id="ringC" cx="50" cy="50" r="42" fill="none" stroke="var(--pk)" stroke-width="12" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset .5s"/></svg><span id="ringT">0%</span></div>
+    <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--mint2)" stroke-width="12"/><circle id="ringC" cx="50" cy="50" r="42" fill="none" stroke="var(--pk)" stroke-width="12" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset .5s"/></svg><span id="ringT">0%</span></div>
     <div><h2 id="diaTit" style="font-size:clamp(24px,4vw,34px)">Hoje</h2><div class="muted" id="diaSub"></div></div>
     <div class="nav2"><button class="icb" id="dPrev" aria-label="Dia anterior">‹</button><button class="icb" id="dHoje" aria-label="Voltar para hoje" style="font-size:13px">hoje</button><button class="icb" id="dNext" aria-label="Próximo dia">›</button></div>
   </div>
@@ -122,14 +125,14 @@ body{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-selec
 <style>
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .wd{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 8px;text-align:center;cursor:pointer}
-.wd.hj{border:2px solid var(--pk)}
+.wd.hj{border:2px solid var(--pk);background:var(--pk3)}
 .wd .col{height:110px;display:flex;align-items:flex-end;justify-content:center;margin:8px 0}
 .wd .col i{width:60%;max-width:34px;background:linear-gradient(var(--pk),var(--mint));border-radius:10px 10px 4px 4px;min-height:4px;transition:height .5s}
 .wd b{display:block;font-size:13px}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
 .crow{display:grid;grid-template-columns:7.5em 1fr auto;gap:10px;align-items:center;padding:6px 0}
-.cbar{height:14px;background:var(--pk2);border-radius:9px;overflow:hidden}
-.cbar i{display:block;height:100%;background:var(--pk);border-radius:9px}
+.cbar{height:14px;background:var(--mint2);border-radius:9px;overflow:hidden}
+.cbar i{display:block;height:100%;background:linear-gradient(90deg,var(--pk),#f7b9a4);border-radius:9px}
 .big{font-family:"DM Serif Display",serif;font-size:clamp(34px,6vw,48px);color:var(--deep);line-height:1}
 @media(max-width:600px){.wd .col{height:70px}.wd{padding:8px 2px;border-radius:12px}.wd b{font-size:11px}}
 </style>
