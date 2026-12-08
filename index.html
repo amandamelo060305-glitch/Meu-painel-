@@ -227,6 +227,10 @@ tr.clk{cursor:pointer}
 .nf{display:flex;flex-direction:column;gap:2px;width:78px}
 .nf span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nf input{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--pk3);text-align:center;font-size:16px;font-weight:800}
+.nt.fechado .cp,.nt.fechado .acts{display:none}
+.tg{border:0;background:var(--pk2);color:var(--deep);width:44px;height:44px;border-radius:50%;font-size:18px;font-weight:900;flex:none;transition:transform .2s}
+.nt.fechado .tg{transform:rotate(-90deg)}
+.nt .hd{cursor:pointer}
 .mini{border:0;background:none;color:var(--deep);font:700 13px Nunito,sans-serif;text-decoration:underline;min-height:36px;padding:0 4px}
 </style>
 <section class="view" id="v-notas">
@@ -372,7 +376,7 @@ function itemsFor(k){
    const what=n===1?'Revisão final + questões':tp.length?M.t+': '+tp[di%tp.length]:M.t;
    st.push([n,M.pts,{id:'st:'+e.id,cat:'fac',txt:what+' · '+(e.materia||e.titulo)+' ('+M.n.split(' ·')[0]+', faltam '+n+(n>1?' dias':' dia')+')',pts:M.pts,ev:e.id},av])}}
  st.sort((a,b)=>(a[3]==='NAF')-(b[3]==='NAF')||b[1]-a[1]||a[0]-b[0]).slice(0,4).forEach(x=>out.push(x[2]));
- return out.filter(i=>!OFF.has(i.cat))}
+ const hid=new Set(day.hide||[]);return out.filter(i=>!OFF.has(i.cat)&&!hid.has(i.id))}
 function dayStat(k){const its=itemsFor(k),d=(S.dias[k]||{}).done||{};const n=its.filter(i=>d[i.id]).length;let pts=0;for(const v of Object.values(d))pts+=v.p;return{tot:its.length,n,pct:its.length?n/its.length:0,pts}}
 
 function stats(){const cat={},cpts={};let pts=0;const days=[];
@@ -431,7 +435,7 @@ function renderHoje(){const k=cur,its=itemsFor(k),d=(S.dias[k]||{}).done||{},s=d
  $('secs').innerHTML=Object.entries(CATS).filter(([c])=>!OFF.has(c)).map(([c,m])=>{const l=its.filter(i=>i.cat===c),ed=editing[c];
   const pri=c==='fac'||c==='trei';
   return`<div class="card sec c-${c} ${c==='prio'||pri?'prio':''}"><h3>${m.n} ${pri?'<span class="tag">prioridade ×2</span>':c==='prio'?'<span class="tag">top 3 do dia</span>':''}</h3>
-  ${l.length?l.map(i=>`<div class="it ${d[i.id]?'done':''}"><button class="ck" data-ck="${esc(i.id)}" aria-label="Marcar ${esc(i.txt)}">${d[i.id]?'✓':''}</button><span class="tx">${esc(i.txt)}${i.rec&&ed?` <span class="small muted">(${i.days.length===7?'todo dia':i.days.map(x=>DS[x]).join(', ')})</span>`:''}</span><span class="p">+${i.pts}</span>${(!i.rec&&!i.ev)||(i.rec&&ed)?`<button class="x" data-del="${esc(i.id)}" aria-label="Remover">×</button>`:''}</div>`).join(''):`<div class="empty">${c==='prio'?'Quais são as 3 coisas mais importantes hoje?':c==='fac'?'Nada da faculdade para hoje.':'Nada por aqui hoje.'}</div>`}
+  ${l.length?l.map(i=>`<div class="it ${d[i.id]?'done':''}"><button class="ck" data-ck="${esc(i.id)}" aria-label="Marcar ${esc(i.txt)}">${d[i.id]?'✓':''}</button><span class="tx">${esc(i.txt)}${i.rec&&ed?` <span class="small muted">(${i.days.length===7?'todo dia':i.days.map(x=>DS[x]).join(', ')})</span>`:''}</span><span class="p">+${i.pts}</span>${(!i.rec&&!i.ev)||((i.rec||i.ev)&&ed)?`<button class="x" data-del="${esc(i.id)}" aria-label="Remover">×</button>`:''}</div>`).join(''):`<div class="empty">${c==='prio'?'Quais são as 3 coisas mais importantes hoje?':c==='fac'?'Nada da faculdade para hoje.':'Nada por aqui hoje.'}</div>`}
   <form class="add" data-add="${c}"><input class="inp" placeholder="${c==='prio'?'Nova prioridade…':'Adicionar…'}" aria-label="Adicionar em ${m.n}">${c!=='prio'?'<label><input type="checkbox" style="width:20px;height:20px;accent-color:#e98fae"> todo dia</label>':''}<button class="btn soft">+</button></form>
   ${c!=='prio'?`<button class="edit" data-ed="${c}">${ed?'pronto':'editar rotina'}</button>`:''}</div>`}).join('')}
 
@@ -441,6 +445,7 @@ function toggle(id,el){const k=cur,it=itemsFor(k).find(i=>i.id===id);if(!it)retu
 $('secs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.ck)toggle(b.dataset.ck,b);
  else if(b.dataset.ed){editing[b.dataset.ed]=!editing[b.dataset.ed];renderHoje()}
+ else if(b.dataset.del&&/^(ev|st):/.test(b.dataset.del)){const d=dayOf(cur);d.hide=[...(d.hide||[]),b.dataset.del];delete d.done[b.dataset.del];save('dias/'+cur);toast('Tirei do dia de hoje. Para apagar a aula ou prova de vez, toque nela na aba Faculdade.');all()}
  else if(b.dataset.del){const id=b.dataset.del,day=S.dias[cur];
   if(day&&day.extra.some(x=>x.id===id)){day.extra=day.extra.filter(x=>x.id!==id);delete day.done[id];save('dias/'+cur)}
   else{S.rotina=rot().filter(x=>x.id!==id);save('painel/rotina')}all()}});
@@ -463,7 +468,7 @@ function renderSemana(){const m=monday(wkRef),days=[...Array(7)].map((_,i)=>add(
 $('wk').addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){cur=d.dataset.day;location.hash='hoje'}});
 $('sPrev').onclick=()=>{wkRef=add(wkRef,-7);renderSemana()};$('sNext').onclick=()=>{wkRef=add(wkRef,7);renderSemana()};$('sHoje').onclick=()=>{wkRef=TODAY();renderSemana()};
 
-function evRow(e){const n=diff(TODAY(),e.data);return`<div class="prox" data-ev="${esc(e.id)}"><div class="cd"><b>${n<0?'✓':n}</b><span>${n<0?'passou':n===0?'hoje':n===1?'dia':'dias'}</span></div><div style="flex:1"><div><span class="ev t-${esc(e.tipo)}" style="display:inline;width:auto">${esc(e.tipo)}</span> <b ${e.feito?'style="text-decoration:line-through"':''}>${esc(e.titulo)}</b>${aval(e)?` <span class="tag">${esc(MET[aval(e)].n.split(' ·')[0])}${e.peso?' · '+esc(e.peso):''}</span>`:''}</div><div class="small muted">${esc(e.materia||'')}${e.materia?' · ':''}${fmt(e.data,{weekday:'short',day:'numeric',month:'short'})}${e.hora?' · '+esc(e.hora):''}</div>${e.conteudo?`<div class="cont">${esc(e.conteudo)}</div>`:''}</div></div>`}
+function evRow(e){const n=diff(TODAY(),e.data);return`<div class="prox" data-ev="${esc(e.id)}"><div class="cd"><b>${n<0?'✓':n}</b><span>${n<0?'passou':n===0?'hoje':n===1?'dia':'dias'}</span></div><div style="flex:1"><div><span class="ev t-${esc(e.tipo)}" style="display:inline;width:auto">${esc(e.tipo)}</span> <b ${e.feito?'style="text-decoration:line-through"':''}>${esc(e.titulo)}</b>${aval(e)?` <span class="tag">${esc(MET[aval(e)].n.split(' ·')[0])}${e.peso?' · '+esc(e.peso):''}</span>`:''}</div><div class="small muted">${esc(e.materia||'')}${e.materia?' · ':''}${fmt(e.data,{weekday:'short',day:'numeric',month:'short'})}${e.hora?' · '+esc(e.hora):''}</div>${e.conteudo?`<div class="cont">${esc(e.conteudo)}</div>`:''}</div><button type="button" class="x" data-delev="${esc(e.id)}" aria-label="Excluir ${esc(e.titulo)}">×</button></div>`}
 function renderFac(){const evs=Object.values(S.eventos).sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
  if(mode==='cal'){const[y,mo]=mRef.split('-').map(Number),first=new Date(y,mo-1,1),start=add(K(first),-first.getDay());
@@ -472,15 +477,16 @@ function renderFac(){const evs=Object.values(S.eventos).sort((a,b)=>(a.data+(a.h
    h+=`<div class="c ${P(k).getMonth()!==mo-1?'out':''} ${k===TODAY()?'hj':''}" data-nd="${k}"><span class="n">${P(k).getDate()}</span>${es.map(e=>`<button class="ev t-${esc(e.tipo)} ${e.feito?'ok':''}" data-ev="${esc(e.id)}">${esc(e.materia||e.titulo)}</button>`).join('')}</div>`}
   $('fBox').innerHTML=h+'</div><p class="small muted">Toque num dia para adicionar uma prova, trabalho ou entrega.</p>';
   $('mP').onclick=()=>{const d=new Date(y,mo-2,1);mRef=K(d).slice(0,7);renderFac()};$('mN').onclick=()=>{const d=new Date(y,mo,1);mRef=K(d).slice(0,7);renderFac()}}
- else $('fBox').innerHTML=evs.length?`<table class="stack"><thead><tr><th>Data</th><th>Matéria</th><th>Tipo</th><th>Título</th><th>Conteúdo</th><th>Status</th></tr></thead><tbody>${evs.map(e=>`<tr class="clk" data-ev="${esc(e.id)}"><td style="white-space:nowrap">${fmt(e.data,{day:'2-digit',month:'2-digit'})}${e.hora?' '+esc(e.hora):''}</td><td>${esc(e.materia)}</td><td><span class="ev t-${esc(e.tipo)}" style="display:inline">${esc(e.tipo)}</span></td><td>${esc(e.titulo)}</td><td class="small">${esc((e.conteudo||'').split('\n').slice(0,2).join(' · '))}</td><td>${e.feito?'Concluído':'A fazer'}</td></tr>`).join('')}</tbody></table>`:'<div class="card empty">Ainda não tem nada aqui. Me mande o cronograma no chat que eu preencho tudo, ou toque em “+ Novo”.</div>';
+ else $('fBox').innerHTML=evs.length?`<table class="stack"><thead><tr><th>Data</th><th>Matéria</th><th>Tipo</th><th>Título</th><th>Conteúdo</th><th>Status</th><th></th></tr></thead><tbody>${evs.map(e=>`<tr class="clk" data-ev="${esc(e.id)}"><td style="white-space:nowrap">${fmt(e.data,{day:'2-digit',month:'2-digit'})}${e.hora?' '+esc(e.hora):''}</td><td>${esc(e.materia)}</td><td><span class="ev t-${esc(e.tipo)}" style="display:inline">${esc(e.tipo)}</span></td><td>${esc(e.titulo)}</td><td class="small">${esc((e.conteudo||'').split('\n').slice(0,2).join(' · '))}</td><td>${e.feito?'Concluído':'A fazer'}</td><td><button type="button" class="x" data-delev="${esc(e.id)}" aria-label="Excluir">×</button></td></tr>`).join('')}</tbody></table>`:'<div class="card empty">Ainda não tem nada aqui. Me mande o cronograma no chat que eu preencho tudo, ou toque em “+ Novo”.</div>';
  const ms=S.modulos||[];$('modCard').hidden=!ms.length;
  $('mods').innerHTML=ms.map(m=>`<div style="padding:8px 0;border-bottom:1px dashed var(--line)"><b>${esc(m.nome)}</b>${m.peso?` <span class="tag">${esc(m.peso)}</span>`:''}<div class="small muted">${esc((m.professores||[]).join(', '))}</div>${(m.avaliacoes||[]).length?`<div class="small">${m.avaliacoes.map(a=>esc(a.nome)+(a.peso?' ('+esc(a.peso)+')':'')).join(' · ')}</div>`:''}${m.observacoes?`<div class="small muted">${esc(m.observacoes)}</div>`:''}</div>`).join('');
  $('guia').innerHTML=Object.values(MET).map(m=>`<div style="padding:6px 0"><b>${esc(m.n)}</b> <span class="small muted">· começa ${m.lead} dias antes · ${m.pts} pts por sessão</span><div class="small">${esc(m.como)}</div></div>`).join('');
  const up=evs.filter(e=>e.data>=TODAY()&&!e.feito);
  $('prox').innerHTML=up.length?up.map(evRow).join(''):'<div class="empty">Sem provas futuras cadastradas ainda.</div>'}
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;renderFac()}};
-$('v-faculdade').addEventListener('click',e=>{const ev=e.target.closest('[data-ev]');if(ev){openEv(ev.dataset.ev);return}const nd=e.target.closest('[data-nd]');if(nd)openEv(null,nd.dataset.nd)});
-$('semEv').addEventListener('click',e=>{const ev=e.target.closest('[data-ev]');if(ev)openEv(ev.dataset.ev)});
+function delEv(id,btn){if(btn.dataset.ok!=='1'){btn.dataset.ok='1';btn.textContent='apagar?';btn.style.width='auto';btn.style.color='var(--deep)';setTimeout(()=>{if(btn.isConnected){btn.dataset.ok='';btn.textContent='×';btn.style.width='';btn.style.color=''}},3000);return}delete S.eventos[id];save('eventos/'+id);toast('Apagado');all()}
+$('v-faculdade').addEventListener('click',e=>{const dx=e.target.closest('[data-delev]');if(dx){e.stopPropagation();delEv(dx.dataset.delev,dx);return}const ev=e.target.closest('[data-ev]');if(ev){openEv(ev.dataset.ev);return}const nd=e.target.closest('[data-nd]');if(nd)openEv(null,nd.dataset.nd)});
+$('semEv').addEventListener('click',e=>{const dx=e.target.closest('[data-delev]');if(dx){delEv(dx.dataset.delev,dx);return}const ev=e.target.closest('[data-ev]');if(ev)openEv(ev.dataset.ev)});
 $('novoEv').onclick=()=>openEv(null,TODAY());
 let evId=null;
 function openEv(id,date){evId=id;const e=id?S.eventos[id]:{titulo:'',materia:'',tipo:'Prova',data:date,hora:'',conteudo:'',feito:false};if(!e)return;
@@ -555,7 +561,7 @@ function addFound(){if($('iR').checked)for(const id of Object.keys(S.eventos)){d
  for(const x of found.evs){const id=uid();S.eventos[id]={id,...x};save('eventos/'+id)}
  if(found.mods.length){S.modulos=JSON.parse(JSON.stringify(found.mods));save('painel/modulos')}
  toast(found.evs.length+' eventos adicionados ✿');found=null;$('ovI').classList.remove('on');all()}
-$('eDel').onclick=()=>{if(!evId)return;delete S.eventos[evId];save('eventos/'+evId);closeEv();all()};
+$('eDel').onclick=()=>{if(!evId)return;const b=$('eDel');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para apagar';setTimeout(()=>{b.dataset.ok='';b.textContent='Excluir'},3000);return}b.dataset.ok='';b.textContent='Excluir';delete S.eventos[evId];save('eventos/'+evId);closeEv();all()};
 
 function renderBib(){const ls=Object.values(S.livros).sort((a,b)=>(a.status==='Lido')-(b.status==='Lido'));
  $('livros').innerHTML=ls.length?ls.map(l=>{const pc=l.paginas?Math.min(100,l.lidas/l.paginas*100):0;return`<div class="card book"><div class="spine" style="${l.status==='Lido'?'background:linear-gradient(90deg,#f6b3c8,#fbe1e9)':''}"></div><div><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(l.titulo)}</b><span class="st">${esc(l.status)}</span></div><div class="small muted">${esc(l.autor||'')}</div>
@@ -574,6 +580,7 @@ function calcMod(m){const W=m.comps.reduce((a,c)=>a+(+c.peso||0),0)||1,b=bon(m),
  for(const c of m.comps){const it=c.itens||[],n=it.length;if(!n)continue;const f=it.filter(i=>i.nota!=null&&i.nota!=='');const sum=f.reduce((a,i)=>a+ +i.nota,0);
   known+=c.peso*sum/n;coef+=c.peso*(n-f.length)/n;filled+=f.length;total+=n;if(f.length){pW+=+c.peso;pS+=c.peso*sum/f.length}}
  const done=coef===0,mf=done?known/W+b:null,parc=pW?pS/pW+b:null,need=coef?(T*W-known)/coef:null;return{mf,parc,need,done,T:T+b,b,filled,total}}
+let aberto={};try{aberto=JSON.parse(localStorage.getItem('notasAbertas')||'{}')}catch(e){}
 function renderNotas(){const ms=Object.values(S.notas).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
  $('notasBox').innerHTML=ms.length?ms.map(m=>{const r=calcMod(m),ed=editing['n'+m.id];
   const st=r.done?(r.mf>=r.T-1e-9?`<span class="stt ok">Aprovada direto, sem NAF ✿</span>`:`<span class="stt bad">Ficou abaixo de ${nf(r.T)}: vai para a NAF</span>`)
@@ -581,12 +588,12 @@ function renderNotas(){const ms=Object.values(S.notas).sort((a,b)=>(a.ordem||0)-
    :r.need<=0?`<span class="stt ok">Já garantiu a média ${nf(r.T)}, mesmo tirando zero no resto</span>`
    :r.need>10?`<span class="stt bad">Mesmo com 10 no que falta, não chega a ${nf(r.T)}: NAF à vista</span>`
    :`<span class="stt ${r.need>8?'warn':'ok'}">Precisa de média <b>${nf(r.need)}</b> nas notas que faltam</span>`;
-  return`<div class="card nt" data-m="${esc(m.id)}"><div class="hd"><div>${ed?`<input class="inp" data-mn value="${esc(m.nome)}" aria-label="Nome do módulo" style="font-weight:800">`:`<h3 style="font-size:24px">${esc(m.nome)}</h3>`}<div class="small muted">Aprovação: ${nf(r.T)} (arredonda para ${nf(+m.aprov||7)}) · ${r.filled} de ${r.total} notas${r.b?` · bônus +${nf(r.b)}`:''}</div></div><div><div class="mf">${nf(r.done?r.mf:r.parc)}</div><div class="small muted" style="text-align:right">${r.done?'média final':'média parcial'}</div></div></div>${st}
+  const op=ed||aberto[m.id];return`<div class="card nt ${op?'':'fechado'}" data-m="${esc(m.id)}"><div class="hd" data-tg role="button" tabindex="0" aria-expanded="${op?'true':'false'}"><div>${ed?`<input class="inp" data-mn value="${esc(m.nome)}" aria-label="Nome do módulo" style="font-weight:800">`:`<h3 style="font-size:24px">${esc(m.nome)}</h3>`}<div class="small muted">Aprovação: ${nf(r.T)} (arredonda para ${nf(+m.aprov||7)}) · ${r.filled} de ${r.total} notas${r.b?` · bônus +${nf(r.b)}`:''}</div></div><div><div class="mf">${nf(r.done?r.mf:r.parc)}</div><div class="small muted" style="text-align:right">${r.done?'média final':'média parcial'}</div></div><button type="button" class="tg" data-tg aria-label="Abrir ou fechar">▾</button></div>${st}
   ${m.comps.map((c,ci)=>{const f=(c.itens||[]).filter(i=>i.nota!=null&&i.nota!=='');const av=f.length?f.reduce((a,i)=>a+ +i.nota,0)/f.length:null;
    return`<div class="cp"><div class="top2"><span>${ed?`<input class="inp" style="min-height:36px;padding:4px 8px" data-cn="${ci}" value="${esc(c.nome)}">`:esc(c.nome)}</span><span class="small" style="white-space:nowrap">peso ${ed?`<input class="inp" style="width:64px;min-height:36px;padding:4px" type="number" step="0.1" min="0" data-cp="${ci}" value="${esc(c.peso)}">`:nf(c.peso)} · média ${nf(av)}</span></div>
    <div class="nts">${(c.itens||[]).map((it,ii)=>`<label class="nf"><span>${esc(it.nome)}</span><input type="number" inputmode="decimal" min="0" max="10" step="0.01" data-c="${ci}" data-i="${ii}" value="${it.nota??''}" aria-label="${esc(c.nome)} ${esc(it.nome)}">${ed?`<button type="button" class="mini" data-rmi="${ci}:${ii}">remover</button>`:''}</label>`).join('')}</div>
    ${ed?`<button type="button" class="mini" data-addi="${ci}">+ nota</button><button type="button" class="mini" data-rmc="${ci}">remover item</button>`:''}</div>`}).join('')}
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini" data-extra>${m.extra?'tirar o bônus de 0,5 daqui':'usar o bônus de 0,5 aqui'}</button>${ed?`<label class="small" style="display:flex;gap:6px;align-items:center">Bônus <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-bn value="${esc(m.bonus??0.3)}"></label><label class="small" style="display:flex;gap:6px;align-items:center">Aprovação <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-ap value="${esc(m.aprov??7)}"></label><button type="button" class="mini" data-addc>+ item de avaliação</button><button type="button" class="mini" data-delm>excluir módulo</button>`:''}<button type="button" class="mini" data-edm>${ed?'pronto':'editar pesos e notas'}</button></div></div>`}).join('')
+  <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini" data-extra>${m.extra?'tirar o bônus de 0,5 daqui':'usar o bônus de 0,5 aqui'}</button>${ed?`<label class="small" style="display:flex;gap:6px;align-items:center">Bônus <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-bn value="${esc(m.bonus??0.3)}"></label><label class="small" style="display:flex;gap:6px;align-items:center">Aprovação <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-ap value="${esc(m.aprov??7)}"></label><button type="button" class="mini" data-addc>+ item de avaliação</button><button type="button" class="mini" data-delm>excluir módulo</button>`:''}<button type="button" class="mini" data-edm>${ed?'pronto':'editar pesos e notas'}</button></div></div>`}).join('')
  :'<div class="card empty">Nenhum módulo ainda. Toque em “+ Módulo”.</div>'}
 function modOf(el){const c=el.closest('[data-m]');return c&&S.notas[c.dataset.m]}
 $('notasBox').addEventListener('change',e=>{const t=e.target,m=modOf(t);if(!m)return;
@@ -597,7 +604,8 @@ $('notasBox').addEventListener('change',e=>{const t=e.target,m=modOf(t);if(!m)re
  else if(t.hasAttribute('data-mn'))m.nome=t.value.trim()||'Módulo';
  else if(t.hasAttribute('data-ap'))m.aprov=parseFloat(t.value)||7;
  save('notas/'+m.id);renderNotas()});
-$('notasBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=modOf(b);if(!m)return;
+$('notasBox').addEventListener('click',e=>{const tg=e.target.closest('[data-tg]');if(tg&&!e.target.closest('input')){const m=modOf(tg);if(!m||editing['n'+m.id])return;aberto[m.id]=!aberto[m.id];try{localStorage.setItem('notasAbertas',JSON.stringify(aberto))}catch(x){}renderNotas();return}
+ const b=e.target.closest('button');if(!b)return;const m=modOf(b);if(!m)return;
  if(b.hasAttribute('data-edm'))editing['n'+m.id]=!editing['n'+m.id];
  else if(b.dataset.addi!=null){const c=m.comps[+b.dataset.addi];c.itens.push({nome:'Nota '+(c.itens.length+1),nota:null})}
  else if(b.dataset.rmi){const[a,i]=b.dataset.rmi.split(':').map(Number);m.comps[a].itens.splice(i,1)}
