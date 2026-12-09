@@ -236,7 +236,7 @@ tr.clk{cursor:pointer}
 </style>
 <section class="view" id="v-notas">
   <div class="ftop"><h2 style="font-size:clamp(26px,4vw,36px)">Notas</h2><button class="btn" id="novoMod">+ Módulo</button></div>
-  <p class="small muted" style="margin:-6px 0 12px">Digite as notas de 0 a 10. A média do módulo segue os pesos do manual, considera que a partir de 6,9 arredonda para 7, e soma o bônus do Teste de Progresso (+0,3 na média das AIMs de todos os módulos). O Teste Resgate (+0,5 nas AIMs) vale para um módulo só: toque em “usar o Teste Resgate aqui” para simular. Se ficar abaixo da média de aprovação, você vai para a NAF (recuperação).</p>
+  <p class="small muted" style="margin:-6px 0 12px">Digite as notas de 0 a 10. A média do módulo segue os pesos do manual, segue o Manual do Estudante: média de 6,90 a 6,99 arredonda para 7 e passa direto; abaixo de 3,90 reprova sem NAF; na NAF a média final é (média × 4 + NAF × 6) ÷ 10, precisa chegar a 4,90 e a NAF tem de ser pelo menos 4,0; frequência abaixo de 75% reprova direto. Também, e soma o bônus do Teste de Progresso (+0,3 na média das AIMs de todos os módulos). O Teste Resgate (+0,5 nas AIMs) vale para um módulo só: toque em “usar o Teste Resgate aqui” para simular. Se ficar abaixo da média de aprovação, você vai para a NAF (recuperação).</p>
   <div id="notasBox"></div>
 </section>
 
@@ -638,17 +638,19 @@ const PADRAO=()=>[{nome:'AIM1, AIM2, AIM3',peso:6,itens:['AIM1','AIM2','AIM3']},
 const nf=x=>x==null||x===''||isNaN(x)?'–':(Math.round(x*100)/100).toLocaleString('pt-BR');
 const bon=m=>(m.bonus==null?0.3:+m.bonus||0)+(m.extra?0.5:0);/* pontos somados na média das AIMs */
 const aimC=m=>m.comps.find(c=>/AIM|prova escrita/i.test(c.nome));
-function calcMod(m){const W=m.comps.reduce((a,c)=>a+(+c.peso||0),0)||1,ac=aimC(m),ba=bon(m),b=ac?ba*(+ac.peso||0)/W:0,T=(m.corte!=null?+m.corte:(+m.aprov||7)-0.1)-b;let known=0,coef=0,pW=0,pS=0,filled=0,total=0;
+function calcMod(m){const W=m.comps.reduce((a,c)=>a+(+c.peso||0),0)||1,ac=aimC(m),ba=bon(m),b=ac?ba*(+ac.peso||0)/W:0,T=(m.corte!=null?+m.corte:Math.round(((+m.aprov||7)-0.1)*100)/100)-b;let known=0,coef=0,pW=0,pS=0,filled=0,total=0;
  for(const c of m.comps){const it=c.itens||[],n=it.length;if(!n)continue;const f=it.filter(i=>i.nota!=null&&i.nota!=='');const sum=f.reduce((a,i)=>a+ +i.nota,0);
   known+=c.peso*sum/n;coef+=c.peso*(n-f.length)/n;filled+=f.length;total+=n;if(f.length){pW+=+c.peso;pS+=c.peso*sum/f.length}}
- const done=coef===0,mf=done?known/W+b:null,parc=pW?pS/pW+b:null,need=coef?(T*W-known)/coef:null;return{mf,parc,need,done,T:T+b,b,ba,filled,total}}
+ const done=coef===0,mf=done?known/W+b:null,parc=pW?pS/pW+b:null,need=coef?(T*W-known)/coef:null;let mx=0;for(const c of m.comps){const it=c.itens||[],n=it.length;if(!n)continue;mx+=c.peso*it.reduce((a,i)=>a+(i.nota==null||i.nota===''?10:+i.nota),0)/n}mx=mx/W+b;
+ return{mf,parc,need,done,T:T+b,b,ba,filled,total,mx}}
+const nafNeed=mm=>Math.max(4,Math.ceil((4.9-0.4*mm)/0.6*100)/100);
 let aberto={};try{aberto=JSON.parse(localStorage.getItem('notasAbertas')||'{}')}catch(e){}
 function renderNotas(){const ms=Object.values(S.notas).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
  $('notasBox').innerHTML=ms.length?ms.map(m=>{const r=calcMod(m),ed=editing['n'+m.id];
-  const st=r.done?(r.mf>=r.T-1e-9?`<span class="stt ok">Aprovada direto, sem NAF ✿</span>`:`<span class="stt bad">Ficou abaixo de ${nf(r.T)}: vai para a NAF</span>`)
+  const st=r.done?(r.mf>=r.T-1e-9?`<span class="stt ok">Aprovada direto, sem NAF ✿</span>`:r.mf<3.9?`<span class="stt bad">Média abaixo de 3,90: reprovada direto, sem direito à NAF</span>`:`<span class="stt bad">Vai para a NAF: precisa de <b>${nf(nafNeed(r.mf))}</b> na NAF</span>`)
    :r.filled===0?`<span class="stt warn">Nenhuma nota ainda. Para passar direto, precisa de média ${nf(r.T)}.</span>`
    :r.need<=0?`<span class="stt ok">Já garantiu a média ${nf(r.T)}, mesmo tirando zero no resto</span>`
-   :r.need>10?`<span class="stt bad">Mesmo com 10 no que falta, não chega a ${nf(r.T)}: NAF à vista</span>`
+   :r.need>10?`<span class="stt bad">Não dá mais para passar direto. Na NAF, vai precisar de pelo menos <b>${nf(nafNeed(r.mx))}</b> (se tirar 10 no que falta)</span>`
    :`<span class="stt ${r.need>8?'warn':'ok'}">Precisa de média <b>${nf(r.need)}</b> nas notas que faltam</span>`;
   const op=ed||aberto[m.id];return`<div class="card nt ${op?'':'fechado'}" data-m="${esc(m.id)}"><div class="hd" data-tg role="button" tabindex="0" aria-expanded="${op?'true':'false'}"><div>${ed?`<input class="inp" data-mn value="${esc(m.nome)}" aria-label="Nome do módulo" style="font-weight:800">`:`<h3 style="font-size:24px">${esc(m.nome)}</h3>`}<div class="small muted">Aprovação: ${nf(r.T)} (arredonda para ${nf(+m.aprov||7)}) · ${r.filled} de ${r.total} notas${r.ba&&r.b?` · bônus +${nf(r.ba)} nas AIMs (vale +${nf(r.b)} na média)`:''}</div></div><div><div class="mf">${nf(r.done?r.mf:r.parc)}</div><div class="small muted" style="text-align:right">${r.done?'média final':'média parcial'}</div></div><button type="button" class="tg" data-tg aria-label="Abrir ou fechar">▾</button></div>${st}
   ${m.comps.map((c,ci)=>{const f=(c.itens||[]).filter(i=>i.nota!=null&&i.nota!=='');const av=f.length?f.reduce((a,i)=>a+ +i.nota,0)/f.length:null;
