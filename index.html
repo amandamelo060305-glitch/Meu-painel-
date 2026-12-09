@@ -236,7 +236,7 @@ tr.clk{cursor:pointer}
 </style>
 <section class="view" id="v-notas">
   <div class="ftop"><h2 style="font-size:clamp(26px,4vw,36px)">Notas</h2><button class="btn" id="novoMod">+ Módulo</button></div>
-  <p class="small muted" style="margin:-6px 0 12px">Digite as notas de 0 a 10. A média do módulo segue os pesos do manual, considera que a partir de 6,9 arredonda para 7, e já soma o bônus de 0,3 de cada módulo. Em um módulo só, o bônus vira 0,5: toque em “usar o bônus de 0,5 aqui” para simular. Se ficar abaixo da média de aprovação, você vai para a NAF (recuperação).</p>
+  <p class="small muted" style="margin:-6px 0 12px">Digite as notas de 0 a 10. A média do módulo segue os pesos do manual, considera que a partir de 6,9 arredonda para 7, e soma o bônus do Teste de Progresso (+0,3 na média das AIMs de todos os módulos). O Teste Resgate (+0,5 nas AIMs) vale para um módulo só: toque em “usar o Teste Resgate aqui” para simular. Se ficar abaixo da média de aprovação, você vai para a NAF (recuperação).</p>
   <div id="notasBox"></div>
 </section>
 
@@ -636,11 +636,12 @@ $('livros').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 
 const PADRAO=()=>[{nome:'AIM1, AIM2, AIM3',peso:6,itens:['AIM1','AIM2','AIM3']},{nome:'Gincanas',peso:1.5,itens:['GIN I','GIN II']},{nome:'TBL / ABL',peso:1,itens:['TBL','ABL']},{nome:'QKA / QBL',peso:.5,itens:['QKA/QBL']},{nome:'Logbook / P-MEX',peso:.5,itens:['Logbook']},{nome:'Qualitative Feedback',peso:.5,itens:['QF']}].map(c=>({...c,itens:c.itens.map(n=>({nome:n,nota:null}))}));
 const nf=x=>x==null||x===''||isNaN(x)?'–':(Math.round(x*100)/100).toLocaleString('pt-BR');
-const bon=m=>m.extra?0.5:(m.bonus==null?0.3:+m.bonus||0);
-function calcMod(m){const W=m.comps.reduce((a,c)=>a+(+c.peso||0),0)||1,b=bon(m),T=(m.corte!=null?+m.corte:(+m.aprov||7)-0.1)-b;let known=0,coef=0,pW=0,pS=0,filled=0,total=0;
+const bon=m=>(m.bonus==null?0.3:+m.bonus||0)+(m.extra?0.5:0);/* pontos somados na média das AIMs */
+const aimC=m=>m.comps.find(c=>/AIM|prova escrita/i.test(c.nome));
+function calcMod(m){const W=m.comps.reduce((a,c)=>a+(+c.peso||0),0)||1,ac=aimC(m),ba=bon(m),b=ac?ba*(+ac.peso||0)/W:0,T=(m.corte!=null?+m.corte:(+m.aprov||7)-0.1)-b;let known=0,coef=0,pW=0,pS=0,filled=0,total=0;
  for(const c of m.comps){const it=c.itens||[],n=it.length;if(!n)continue;const f=it.filter(i=>i.nota!=null&&i.nota!=='');const sum=f.reduce((a,i)=>a+ +i.nota,0);
   known+=c.peso*sum/n;coef+=c.peso*(n-f.length)/n;filled+=f.length;total+=n;if(f.length){pW+=+c.peso;pS+=c.peso*sum/f.length}}
- const done=coef===0,mf=done?known/W+b:null,parc=pW?pS/pW+b:null,need=coef?(T*W-known)/coef:null;return{mf,parc,need,done,T:T+b,b,filled,total}}
+ const done=coef===0,mf=done?known/W+b:null,parc=pW?pS/pW+b:null,need=coef?(T*W-known)/coef:null;return{mf,parc,need,done,T:T+b,b,ba,filled,total}}
 let aberto={};try{aberto=JSON.parse(localStorage.getItem('notasAbertas')||'{}')}catch(e){}
 function renderNotas(){const ms=Object.values(S.notas).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
  $('notasBox').innerHTML=ms.length?ms.map(m=>{const r=calcMod(m),ed=editing['n'+m.id];
@@ -649,12 +650,12 @@ function renderNotas(){const ms=Object.values(S.notas).sort((a,b)=>(a.ordem||0)-
    :r.need<=0?`<span class="stt ok">Já garantiu a média ${nf(r.T)}, mesmo tirando zero no resto</span>`
    :r.need>10?`<span class="stt bad">Mesmo com 10 no que falta, não chega a ${nf(r.T)}: NAF à vista</span>`
    :`<span class="stt ${r.need>8?'warn':'ok'}">Precisa de média <b>${nf(r.need)}</b> nas notas que faltam</span>`;
-  const op=ed||aberto[m.id];return`<div class="card nt ${op?'':'fechado'}" data-m="${esc(m.id)}"><div class="hd" data-tg role="button" tabindex="0" aria-expanded="${op?'true':'false'}"><div>${ed?`<input class="inp" data-mn value="${esc(m.nome)}" aria-label="Nome do módulo" style="font-weight:800">`:`<h3 style="font-size:24px">${esc(m.nome)}</h3>`}<div class="small muted">Aprovação: ${nf(r.T)} (arredonda para ${nf(+m.aprov||7)}) · ${r.filled} de ${r.total} notas${r.b?` · bônus +${nf(r.b)}`:''}</div></div><div><div class="mf">${nf(r.done?r.mf:r.parc)}</div><div class="small muted" style="text-align:right">${r.done?'média final':'média parcial'}</div></div><button type="button" class="tg" data-tg aria-label="Abrir ou fechar">▾</button></div>${st}
+  const op=ed||aberto[m.id];return`<div class="card nt ${op?'':'fechado'}" data-m="${esc(m.id)}"><div class="hd" data-tg role="button" tabindex="0" aria-expanded="${op?'true':'false'}"><div>${ed?`<input class="inp" data-mn value="${esc(m.nome)}" aria-label="Nome do módulo" style="font-weight:800">`:`<h3 style="font-size:24px">${esc(m.nome)}</h3>`}<div class="small muted">Aprovação: ${nf(r.T)} (arredonda para ${nf(+m.aprov||7)}) · ${r.filled} de ${r.total} notas${r.ba&&r.b?` · bônus +${nf(r.ba)} nas AIMs (vale +${nf(r.b)} na média)`:''}</div></div><div><div class="mf">${nf(r.done?r.mf:r.parc)}</div><div class="small muted" style="text-align:right">${r.done?'média final':'média parcial'}</div></div><button type="button" class="tg" data-tg aria-label="Abrir ou fechar">▾</button></div>${st}
   ${m.comps.map((c,ci)=>{const f=(c.itens||[]).filter(i=>i.nota!=null&&i.nota!=='');const av=f.length?f.reduce((a,i)=>a+ +i.nota,0)/f.length:null;
    return`<div class="cp"><div class="top2"><span>${ed?`<input class="inp" style="min-height:36px;padding:4px 8px" data-cn="${ci}" value="${esc(c.nome)}">`:esc(c.nome)}</span><span class="small" style="white-space:nowrap">peso ${ed?`<input class="inp" style="width:64px;min-height:36px;padding:4px" type="number" step="0.1" min="0" data-cp="${ci}" value="${esc(c.peso)}">`:nf(c.peso)} · média ${nf(av)}</span></div>
    <div class="nts">${(c.itens||[]).map((it,ii)=>`<label class="nf"><span>${esc(it.nome)}</span><input type="number" inputmode="decimal" min="0" max="10" step="0.01" data-c="${ci}" data-i="${ii}" value="${it.nota??''}" aria-label="${esc(c.nome)} ${esc(it.nome)}">${ed?`<button type="button" class="mini" data-rmi="${ci}:${ii}">remover</button>`:''}</label>`).join('')}</div>
    ${ed?`<button type="button" class="mini" data-addi="${ci}">+ nota</button><button type="button" class="mini" data-rmc="${ci}">remover item</button>`:''}</div>`}).join('')}
-  <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini" data-extra>${m.extra?'tirar o bônus de 0,5 daqui':'usar o bônus de 0,5 aqui'}</button>${ed?`<label class="small" style="display:flex;gap:6px;align-items:center">Bônus <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-bn value="${esc(m.bonus??0.3)}"></label><label class="small" style="display:flex;gap:6px;align-items:center">Aprovação <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-ap value="${esc(m.aprov??7)}"></label><button type="button" class="mini" data-addc>+ item de avaliação</button><button type="button" class="mini" data-delm>excluir módulo</button>`:''}<button type="button" class="mini" data-edm>${ed?'pronto':'editar pesos e notas'}</button></div></div>`}).join('')
+  <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="mini" data-extra>${m.extra?'tirar o Teste Resgate daqui':'usar o Teste Resgate (+0,5 nas AIMs) aqui'}</button>${ed?`<label class="small" style="display:flex;gap:6px;align-items:center">Bônus TP nas AIMs <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-bn value="${esc(m.bonus??0.3)}"></label><label class="small" style="display:flex;gap:6px;align-items:center">Aprovação <input class="inp" style="width:70px;min-height:36px;padding:4px" type="number" step="0.1" data-ap value="${esc(m.aprov??7)}"></label><button type="button" class="mini" data-addc>+ item de avaliação</button><button type="button" class="mini" data-delm>excluir módulo</button>`:''}<button type="button" class="mini" data-edm>${ed?'pronto':'editar pesos e notas'}</button></div></div>`}).join('')
  :'<div class="card empty">Nenhum módulo ainda. Toque em “+ Módulo”.</div>'}
 function modOf(el){const c=el.closest('[data-m]');return c&&S.notas[c.dataset.m]}
 $('notasBox').addEventListener('change',e=>{const t=e.target,m=modOf(t);if(!m)return;
@@ -671,7 +672,7 @@ $('notasBox').addEventListener('click',e=>{const tg=e.target.closest('[data-tg]'
  else if(b.dataset.addi!=null){const c=m.comps[+b.dataset.addi];c.itens.push({nome:'Nota '+(c.itens.length+1),nota:null})}
  else if(b.dataset.rmi){const[a,i]=b.dataset.rmi.split(':').map(Number);m.comps[a].itens.splice(i,1)}
  else if(b.dataset.rmc!=null)m.comps.splice(+b.dataset.rmc,1);
- else if(b.hasAttribute('data-extra')){const on=!m.extra;for(const o of Object.values(S.notas))if(o.extra&&o!==m){o.extra=false;save('notas/'+o.id)}m.extra=on;if(on)toast('Bônus de 0,5 em '+m.nome)}
+ else if(b.hasAttribute('data-extra')){const on=!m.extra;for(const o of Object.values(S.notas))if(o.extra&&o!==m){o.extra=false;save('notas/'+o.id)}m.extra=on;if(on)toast('Teste Resgate em '+m.nome)}
  else if(b.hasAttribute('data-addc'))m.comps.push({nome:'Novo item',peso:1,itens:[{nome:'Nota 1',nota:null}]});
  else if(b.hasAttribute('data-delm')){delete S.notas[m.id];save('notas/'+m.id);renderNotas();return}
  else return;
